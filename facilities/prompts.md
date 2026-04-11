@@ -1,0 +1,1 @@
+Hey, inside this file, create a new model for booking_statuses,remove the time slot field and store plane start-time and end-time seperately.
