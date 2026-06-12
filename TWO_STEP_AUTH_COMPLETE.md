@@ -22,7 +22,7 @@ I've successfully implemented a **production-grade two-step authentication syste
 
 ### ✅ 3. Mandatory Password After Signup
 - **Password set after OTP**: 3-step process
-- **Password strength validation**: 
+- **Password strength validation**:
   - Minimum 8 characters
   - Uppercase, lowercase, digit, special character required
 - **Password hashing**: PBKDF2-SHA256 (Django default)

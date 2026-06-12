@@ -9,31 +9,33 @@ class PaymentSerializer(serializers.ModelSerializer):
     class Meta:
         model = Payment
         fields = [
-            'id', 'payment_method', 'status', 'gateway_transaction_id',
-            'amount', 'currency', 'platform_fee', 'convenience_fee',
-            'initiated_at', 'completed_at'
+            'id', 'booking', 'payment_method', 'status', 'gateway_transaction_id',
+            'gateway_response', 'amount', 'currency', 'platform_fee', 'convenience_fee',
+            'initiated_at', 'completed_at', 'failed_at', 'failure_reason', 'idempotency_key'
         ]
-        read_only_fields = fields
+        read_only_fields = ['id', 'booking', 'gateway_response', 'initiated_at', 'completed_at', 'failed_at']
 
 
 class BookingListSerializer(serializers.ModelSerializer):
     """Booking list serializer (minimal info)"""
     user = UserLightSerializer(read_only=True)
     facility = FacilityLightSerializer(read_only=True)
+    status_name = serializers.CharField(source='status.name', read_only=True)
     
     class Meta:
         model = Booking
         fields = [
-            'id', 'user', 'facility', 'booking_reference', 'start_datetime',
-            'end_datetime', 'status', 'total_amount', 'currency', 'created_at'
+            'id', 'user', 'facility', 'booking_reference', 'date',
+            'start_time', 'end_time', 'status', 'status_name', 'total_amount', 'created_at'
         ]
-        read_only_fields = fields
+        read_only_fields = ['id', 'user', 'facility', 'booking_reference', 'status', 'status_name', 'created_at']
 
 
 class BookingDetailSerializer(serializers.ModelSerializer):
     """Booking detail serializer (full info)"""
     user = UserLightSerializer(read_only=True)
     facility = FacilityLightSerializer(read_only=True)
+    selectedsport_name = serializers.CharField(source='selectedsport.sport_type.name', read_only=True, allow_null=True)
     payment = PaymentSerializer(read_only=True)
     is_upcoming = serializers.BooleanField(read_only=True)
     is_past = serializers.BooleanField(read_only=True)
@@ -42,16 +44,16 @@ class BookingDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Booking
         fields = [
-            'id', 'user', 'facility', 'booking_reference',
+            'id', 'user', 'facility', 'selectedsport', 'selectedsport_name', 'booking_reference',
             'date', 'start_time', 'end_time', 'status', 'price_per_unit',
             'quantity', 'base_amount', 'tax_amount', 'discount_amount',
-            'total_amount', 'number_of_participants',
-            'participant_names', 'special_requests', 'payment',
+            'total_amount', 'number_of_participants', 'transaction_id',
+            'participant_names', 'special_requests', 'payment', 'is_cancelled',
             'is_upcoming', 'is_past', 'can_be_cancelled',
             'created_at', 'updated_at'
         ]
         read_only_fields = [
-            'id', 'user', 'facility', 'booking_reference',
+            'id', 'user', 'facility', 'selectedsport', 'booking_reference',
             'is_upcoming', 'is_past', 'created_at', 'updated_at'
         ]
     
@@ -93,14 +95,17 @@ class BookingCreateSerializer(serializers.ModelSerializer):
 class BookingCancellationSerializer(serializers.ModelSerializer):
     """Booking cancellation serializer"""
     cancelled_by = UserLightSerializer(read_only=True)
+    refund_status_name = serializers.CharField(source='refund_status.name', read_only=True)
     
     class Meta:
         model = BookingCancellation
         fields = [
-            'id', 'reason', 'description', 'cancelled_by', 'refund_initiated',
-            'refund_amount', 'created_at'
+            'id', 'booking', 'reason', 'cancelled_by', 'cancelled_at',
+            'refund_status', 'refund_status_name', 'refund_amount',
+            'refund_initiated_at', 'refund_completed_at', 'refund_transaction_id',
+            'created_at', 'updated_at'
         ]
-        read_only_fields = ['id', 'cancelled_by', 'created_at']
+        read_only_fields = ['id', 'booking', 'cancelled_by', 'cancelled_at', 'refund_status', 'refund_status_name', 'created_at', 'updated_at']
 
 
 class BookingCancelRequestSerializer(serializers.Serializer):

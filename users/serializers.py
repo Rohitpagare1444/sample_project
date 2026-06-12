@@ -283,14 +283,13 @@ class UserBookingStatsSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserBookingStats
         fields = [
-            'id', 'total_bookings', 'successful_bookings',
+            'id', 'user', 'total_bookings', 'successful_bookings',
             'cancelled_bookings', 'no_show_bookings',
-            'total_amount_spent', 'total_refunded',
-            'average_rating_given', 'total_reviews_given',
+            'total_refunded', 'total_reviews_given',
             'cancellation_rate', 'success_rate',
             'created_at', 'updated_at'
         ]
-        read_only_fields = fields
+        read_only_fields = ['id', 'user', 'created_at', 'updated_at']
     
     def get_cancellation_rate(self, obj):
         return obj.cancellation_rate
@@ -416,12 +415,11 @@ class UserPreferencesSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserPreferences
         fields = [
-            'id', 'email_notifications', 'sms_notifications',
-            'push_notifications', 'show_profile_publicly', 'show_email',
-            'interested_sports', 'preferred_time_slots', 'preferred_locations',
+            'id', 'user', 'email_notifications', 'sms_notifications',
+            'push_notifications', 'interested_sports', 'preferred_locations',
             'updated_at'
         ]
-        read_only_fields = ['id', 'updated_at']
+        read_only_fields = ['id', 'user', 'updated_at']
 
 
 class UserVerificationSerializer(serializers.ModelSerializer):

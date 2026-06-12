@@ -43,7 +43,7 @@ class Command(BaseCommand):
         created_count = 0
         for role_data in roles_data:
             role, created = Role.objects.get_or_create(
-                name=role_data['name'],
+                name=role_data['name'].lower(),
                 defaults={
                     'description': role_data['description'],
                     'permissions': role_data['permissions'],

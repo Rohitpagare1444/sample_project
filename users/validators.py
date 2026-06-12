@@ -20,7 +20,7 @@ def validate_phone_number(value):
     if len(digits_only) < 10:
         raise ValidationError('Phone number must be at least 10 digits.')
     
-    if len(digits_only) > 15:
+    if len(digits_only) > 10:
         raise ValidationError('Phone number cannot be more than 15 digits.')
     
     return True

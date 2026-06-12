@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Facility, SportType, FacilityAmenity, FacilityImage
+from .models import Facility, SportType, FacilityAmenity, FacilityImage, DocumentType, FacilityDocument, FacilityTimeSlot, FacilityTimeSlotStatus
 from users.serializers import UserLightSerializer
 from reviews.serializers import FacilityReviewSerializer
 
@@ -35,10 +35,10 @@ class FacilityListSerializer(serializers.ModelSerializer):
         model = Facility
         fields = [
             'id', 'owner', 'name', 'sports_types', 'address', 'city',
-            'price_per_hour', 'rating', 'total_reviews', 'status',
+            'avg_pricing', 'total_ratings', 'total_reviews', 'status',
             'opening_time', 'closing_time', 'primary_image'
         ]
-        read_only_fields = ['id', 'owner', 'rating', 'total_reviews', 'status']
+        read_only_fields = ['id', 'owner', 'total_ratings', 'total_reviews', 'status']
     
     def get_primary_image(self, obj):
         image = obj.images.filter(is_primary=True).first()
@@ -59,15 +59,15 @@ class FacilityDetailSerializer(serializers.ModelSerializer):
         model = Facility
         fields = [
             'id', 'owner', 'name', 'description', 'sports_types',
-            'address', 'city', 'state', 'postal_code', 'latitude', 'longitude',
-            'price_per_hour', 'currency', 'rating', 'total_reviews', 'total_bookings',
+            'address', 'city', 'state', 'postal_code', 'latitude', 'longitude', 'location_link',
+            'avg_pricing', 'total_ratings', 'total_reviews', 'total_bookings',
             'status', 'is_verified', 'opening_time', 'closing_time',
-            'max_advance_booking_days', 'contact_phone', 'contact_email',
+            'max_advance_booking_days', 'contact_phone1', 'contact_phone2', 'contact_email',
             'max_concurrent_bookings', 'amenities', 'images', 'reviews',
             'created_at', 'updated_at'
         ]
         read_only_fields = [
-            'id', 'owner', 'rating', 'total_reviews', 'total_bookings',
+            'id', 'owner', 'total_ratings', 'total_reviews', 'total_bookings',
             'status', 'is_verified', 'created_at', 'updated_at'
         ]
 
@@ -86,9 +86,9 @@ class FacilityCreateUpdateSerializer(serializers.ModelSerializer):
         model = Facility
         fields = [
             'name', 'description', 'sports_type_ids', 'address', 'city',
-            'state', 'postal_code', 'latitude', 'longitude', 'price_per_hour',
-            'currency', 'opening_time', 'closing_time', 'max_advance_booking_days',
-            'contact_phone', 'contact_email', 'max_concurrent_bookings'
+            'state', 'postal_code', 'latitude', 'longitude', 'location_link',
+            'avg_pricing', 'opening_time', 'closing_time', 'max_advance_booking_days',
+            'contact_phone1', 'contact_phone2', 'contact_email', 'max_concurrent_bookings'
         ]
     
     def create(self, validated_data):
@@ -103,5 +103,55 @@ class FacilityLightSerializer(serializers.ModelSerializer):
     """Light facility serializer for nested responses"""
     class Meta:
         model = Facility
-        fields = ['id', 'name', 'city', 'price_per_hour', 'rating', 'status']
+        fields = ['id', 'name', 'city', 'avg_pricing', 'total_ratings', 'status']
         read_only_fields = fields
+
+
+class DocumentTypeSerializer(serializers.ModelSerializer):
+    """Document type serializer for facility verification"""
+    class Meta:
+        model = DocumentType
+        fields = [
+            'id', 'name', 'display_name', 'description',
+            'is_required', 'is_active', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+
+class FacilityDocumentSerializer(serializers.ModelSerializer):
+    """Facility document serializer"""
+    document_type_name = serializers.CharField(source='document_type.display_name', read_only=True)
+    verified_by = UserLightSerializer(read_only=True)
+    
+    class Meta:
+        model = FacilityDocument
+        fields = [
+            'id', 'facility', 'document_type', 'document_type_name',
+            'document', 'description', 'is_verified', 'uploaded_at',
+            'verified_at', 'verified_by', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'facility', 'uploaded_at', 'verified_at', 'verified_by']
+
+
+class FacilityTimeSlotStatusSerializer(serializers.ModelSerializer):
+    """Facility time slot status serializer"""
+    class Meta:
+        model = FacilityTimeSlotStatus
+        fields = ['id', 'name', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'created_at', 'updated_at']
+
+
+class FacilityTimeSlotSerializer(serializers.ModelSerializer):
+    """Facility time slot serializer"""
+    facility_name = serializers.CharField(source='facility.name', read_only=True)
+    sport_name = serializers.CharField(source='sports_at_facility.sport_type.name', read_only=True, allow_null=True)
+    status_name = serializers.CharField(source='status.name', read_only=True)
+    
+    class Meta:
+        model = FacilityTimeSlot
+        fields = [
+            'id', 'facility', 'facility_name', 'sports_at_facility',
+            'sport_name', 'date', 'start_time', 'end_time',
+            'status', 'status_name', 'created_at', 'updated_at'
+        ]
+        read_only_fields = ['id', 'facility_name', 'sport_name', 'status_name', 'created_at', 'updated_at']

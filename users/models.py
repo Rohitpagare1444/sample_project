@@ -1,9 +1,61 @@
 from django.db import models
-from django.contrib.auth.models import AbstractUser
+from django.contrib.auth.models import AbstractUser, UserManager as BaseUserManager
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 import uuid
+
+
+class UserManager(BaseUserManager):
+    """
+    Custom user manager for handling user creation with role assignment.
+    Automatically assigns "Admin" role to superusers.
+    """
+    
+    def create_superuser(self, email, password, **extra_fields):
+        """
+        Create and save a superuser with the Admin role.
+        
+        Args:
+            email: User's email address
+            password: User's password
+            **extra_fields: Additional fields (username, first_name, etc.)
+        
+        Returns:
+            User instance with Admin role assigned
+        """
+        # Get or create the Admin role
+        admin_role, _ = Role.objects.get_or_create(
+            name='admin',
+            defaults={
+                'description': 'Administrator with full system access',
+                'is_active': True
+            }
+        )
+        
+        # Set extra fields for superuser
+        extra_fields.setdefault('is_staff', True)
+        extra_fields.setdefault('is_superuser', True)
+        extra_fields.setdefault('is_active', True)
+        extra_fields.setdefault('role', admin_role)
+        
+        # Validate that required fields are provided
+        if not email:
+            raise ValueError('Email address is required for superuser creation.')
+        if not password:
+            raise ValueError('Password is required for superuser creation.')
+        
+        # Normalize email
+        email = self.normalize_email(email)
+        
+        # Create and save the superuser
+        user = self.model(email=email, **extra_fields)
+        print(self.model.mro())
+        print(type(user))
+        user.set_password(password)
+        user.save(using=self._db)
+        
+        return user
 
 
 class Role(models.Model):
@@ -70,6 +122,9 @@ class User(AbstractUser):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     last_password_changed = models.DateTimeField(null=True, blank=True)
+    
+    # Use custom manager
+    objects = UserManager()
     
     class Meta:
         db_table = 'users'
